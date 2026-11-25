@@ -395,7 +395,11 @@ export const LESSONS: Lesson[] = [
       'Keep instructions simple',
       'Offer a quiet space during discussions',
     ],
-    assessmentOpportunities: [],
+    assessmentOpportunities: [
+      'Can the child name or point to a body clue that may accompany a big feeling?',
+      'Can the child try a calming strategy with support, or choose a different strategy?',
+      'Can the child show, say, or select how their body feels after trying the strategy?',
+    ],
     access: 'paid',
   },
   {
