@@ -8,7 +8,15 @@ export interface BillingStatus {
   pilotExpiresAt?: string;
 }
 
-const BILLING_UNAVAILABLE_MESSAGE = 'Billing is temporarily unavailable. No payment has been taken. Please contact support before trying again.';
+const UNAVAILABLE_MESSAGES = {
+  status: 'We could not check your access right now. Please check the account used to activate your school pilot, then try again or contact support. Do not start another purchase.',
+  checkout: 'Secure checkout could not be opened. Please contact support before trying again.',
+  portal: 'We could not open billing management right now. Please try again or contact support.',
+};
+
+function unavailableMessage(action: 'status' | 'checkout' | 'portal') {
+  return UNAVAILABLE_MESSAGES[action];
+}
 
 async function billingRequest(action: 'status' | 'checkout' | 'portal') {
   if (typeof window === 'undefined') throw new Error('Please use the web app to manage your subscription.');
@@ -24,16 +32,16 @@ async function billingRequest(action: 'status' | 'checkout' | 'portal') {
       cache: 'no-store', signal: controller.signal,
     });
     if (!response.headers.get('content-type')?.includes('application/json')) {
-      throw new Error(BILLING_UNAVAILABLE_MESSAGE);
+      throw new Error(unavailableMessage(action));
     }
     const result = await response.json();
     if (!response.ok) {
-      throw new Error(response.status === 401 ? 'Please sign in again.' : BILLING_UNAVAILABLE_MESSAGE);
+      throw new Error(response.status === 401 ? 'Please sign in again.' : unavailableMessage(action));
     }
     return result;
   } catch (error) {
     if (error instanceof Error && /^Please sign in/.test(error.message)) throw error;
-    throw new Error(BILLING_UNAVAILABLE_MESSAGE);
+    throw new Error(unavailableMessage(action));
   } finally {
     if (timeout) clearTimeout(timeout);
   }
