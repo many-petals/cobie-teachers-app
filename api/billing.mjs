@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
 const APP = 'cobie-teachers';
+const UNAVAILABLE_MESSAGES = {
+  status: 'We could not verify your access right now. Please try again or contact support. Do not start another purchase.',
+  checkout: 'Secure checkout could not be opened. Please contact support before trying again.',
+  portal: 'We could not open billing management right now. Please try again or contact support.',
+};
 class BillingError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -20,7 +25,7 @@ export function createBillingHandler({ env = process.env, fetcher = fetch } = {}
       console.error('billing_upstream_failure', { status: response.status, endpoint });
       const failure = new BillingError(response.status === 401 && url.includes('/auth/v1/user') ? 401 : 503,
         response.status === 401 && url.includes('/auth/v1/user')
-          ? 'Please sign in again.' : 'Billing is temporarily unavailable. No payment has been taken. Please contact support before trying again.');
+          ? 'Please sign in again.' : 'The billing service did not complete this request. Please try again or contact support.');
       failure.upstreamStatus = response.status;
       failure.endpoint = endpoint;
       throw failure;
@@ -104,8 +109,9 @@ export function createBillingHandler({ env = process.env, fetcher = fetch } = {}
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'Authorization');
     let stage = 'start';
+    let action = 'status';
     try {
-      const action = new URL(req.url, 'https://local.invalid').searchParams.get('action') || 'status';
+      action = new URL(req.url, 'https://local.invalid').searchParams.get('action') || 'status';
       if (!['status', 'checkout', 'portal'].includes(action)) throw new BillingError(404, 'Unknown billing action.');
       if (req.method !== (action === 'status' ? 'GET' : 'POST')) {
         res.setHeader('Allow', action === 'status' ? 'GET' : 'POST');
@@ -191,8 +197,9 @@ export function createBillingHandler({ env = process.env, fetcher = fetch } = {}
         endpoint: error?.endpoint,
       });
       // Do not expose provider responses, credentials, tokens or pupil/account data.
-      return res.status(error instanceof BillingError ? error.status : 503).json({
-        error: error instanceof BillingError ? error.message : 'Billing is temporarily unavailable. No payment has been taken. Please contact support before trying again.',
+      const status = error instanceof BillingError ? error.status : 503;
+      return res.status(status).json({
+        error: status >= 500 ? (UNAVAILABLE_MESSAGES[action] || UNAVAILABLE_MESSAGES.status) : error.message,
       });
     }
   };
