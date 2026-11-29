@@ -198,3 +198,27 @@ test('provider failure fails closed and does not expose provider responses', asy
   assert.equal(JSON.stringify(result.data).includes('private upstream'), false);
   assert.notEqual(result.data.hasFullAccess, true);
 });
+
+test('status failure does not claim anything about past payments', async () => {
+  const result = await call({ environment: { ...env, STRIPE_PRICE_ID: '' } });
+  assert.equal(result.code, 503);
+  assert.match(result.data.error, /verify your access/i);
+  assert.doesNotMatch(result.data.error, /payment has been taken/i);
+  assert.equal(result.calls.some(c => c.url.includes('api.stripe.com')), false);
+});
+
+test('upstream entitlement failure uses access language without exposing provider details', async () => {
+  const result = await call({ routes: {
+    'GET /rest/v1/manc50_entitlements': new Response('private upstream details', { status: 500 }),
+  } });
+  assert.equal(result.code, 503);
+  assert.match(result.data.error, /verify your access/i);
+  assert.doesNotMatch(result.data.error, /private upstream|payment has been taken/i);
+});
+
+test('checkout failure asks for support without claiming a payment outcome', async () => {
+  const result = await call({ action: 'checkout', environment: { ...env, STRIPE_PRICE_ID: '' } });
+  assert.equal(result.code, 503);
+  assert.match(result.data.error, /checkout.*contact support/i);
+  assert.doesNotMatch(result.data.error, /payment has been taken/i);
+});

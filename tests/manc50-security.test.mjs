@@ -12,11 +12,12 @@ test('billing has no email allow-list and queries user-bound active entitlements
   assert.match(source, /expires_at:\s*`gt\./);
 });
 
-test('billing client maps unexpected failures to a safe no-payment message', async () => {
+test('billing client treats access failures as uncertain without making payment claims', async () => {
   const source = await read('../lib/billing.ts');
-  assert.match(source, /const BILLING_UNAVAILABLE_MESSAGE = 'Billing is temporarily unavailable\. No payment has been taken\./);
+  assert.match(source, /We could not check your access right now/);
   assert.match(source, /await supabase\.auth\.getSession\(\)/);
-  assert.match(source, /throw new Error\(BILLING_UNAVAILABLE_MESSAGE\)/);
+  assert.match(source, /throw new Error\(unavailableMessage\(action\)\)/);
+  assert.doesNotMatch(source, /No payment has been taken/i);
   assert.doesNotMatch(source, /throw new Error\(result\.error/);
 });
 

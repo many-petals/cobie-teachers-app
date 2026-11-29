@@ -43,9 +43,10 @@ export default function UpgradeScreen() {
       ) : null}
       {checkout === 'cancelled' ? <Text style={styles.message}>Checkout was cancelled. You can continue using the free preview.</Text> : null}
       {billingUnavailable ? <Text accessibilityRole="alert" style={styles.error}>{error || billingError}</Text> : null}
+      {billingError && user?.email ? <Text style={styles.message}>Signed in as {user.email}. School pilot access is linked to the account that activated it.</Text> : null}
       {billingUnavailable ? (
         <>
-          <Text style={styles.message}>Secure checkout cannot be started right now. Please do not try a new purchase. You can still use the free preview while we restore billing.</Text>
+          <Text style={styles.message}>{billingError ? 'Please check your sign-in and use Check access again. You can still use the free preview while we restore access checks.' : 'Please do not try a new purchase. You can still use the free preview while billing is restored.'}</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL('mailto:info@manypetals.co.uk?subject=Cobie%20Teacher%20Pack%20billing%20support')}>
             <Text style={styles.link}>Contact Many Petals support</Text>
           </TouchableOpacity>
